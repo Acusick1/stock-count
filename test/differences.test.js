@@ -34,3 +34,21 @@ test('tidies hand typed codes and rejects negative stock', () => {
   assert.equal(tallyScans([{ sku: ' a ' }, { sku: 'A' }]).get('A'), 2);
   assert.throws(() => loadCatalog([{ sku: 'A', qty: -1 }]), /bad qty/);
 });
+
+const withDiscontinued = loadCatalog([
+  { sku: 'A', name: 'a', qty: 5, unitCost: 100 },
+  { sku: 'OLD', name: 'old', qty: 12, unitCost: 300, discontinued: true },
+]);
+
+test('leaves discontinued items out of the report and the net difference', () => {
+  const { rows } = differences(withDiscontinued, tallyScans([{ sku: 'A', qty: 4 }]));
+  assert.deepEqual(rows.map((r) => r.sku), ['A']);
+  assert.equal(netValue(rows), -100);
+});
+
+test('a scanned discontinued item is not listed as unknown', () => {
+  const totals = tallyScans([{ sku: 'A', qty: 5 }, { sku: 'old', qty: 3 }]);
+  const result = differences(withDiscontinued, totals);
+  assert.deepEqual(result, { rows: [], unknown: [] });
+  assert.equal(renderReport(result), 'Count matches the system.');
+});

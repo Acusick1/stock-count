@@ -1,11 +1,13 @@
 /**
  * Every sku where the count and the system disagree. A sku we expected but
  * nobody scanned counts as zero. A scanned sku that isn't in the catalogue is
- * returned separately.
+ * returned separately. Discontinued items are left out.
  */
 export function differences(catalog, totals) {
   const rows = [];
   for (const item of catalog.values()) {
+    // nobody counts discontinued lines any more, so they would only show as shortages
+    if (item.discontinued) continue;
     const counted = totals.get(item.sku) ?? 0;
     const diff = counted - item.qty;
     if (diff === 0) continue;
